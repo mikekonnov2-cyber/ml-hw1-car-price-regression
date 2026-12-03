@@ -2,7 +2,7 @@
 
 Домашнее задание №1 (base) по машинному обучению: линейная регрессия для предсказания цены автомобиля по его характеристикам.
 
-**Приложение в Streamlit Community Cloud:** _ссылка появится после деплоя_
+**Приложение в Streamlit Community Cloud:** https://ml-hw1-car-price-regression-ce5sj9qwwvjeh3ywa5ft6p.streamlit.app
 
 ## Что лежит в репозитории
 
