@@ -1,9 +1,6 @@
-"""Предобработка данных для инференса — повторяет шаги из ноутбука.
-
-Используется в Streamlit-приложении (app.py): на вход может прийти как «сырой» CSV
-в формате исходного датасета ('23.4 kmpl', '1248 CC', '74 bhp', столбец torque),
-так и уже очищенные числа.
-"""
+# Предобработка данных для приложения (app.py), те же шаги, что в ноутбуке.
+# На вход может прийти и сырой CSV в формате исходного датасета
+# ('23.4 kmpl', '1248 CC', '74 bhp', столбец torque), и уже нормальные числа.
 import numpy as np
 import pandas as pd
 
@@ -12,7 +9,7 @@ TARGET = 'selling_price'
 
 
 def to_number(series: pd.Series) -> pd.Series:
-    """Достаёт число из строк вида '23.4 kmpl', '1248 CC', '74 bhp'. Нет числа -> NaN."""
+    # достаем число из строк типа '23.4 kmpl', '1248 CC', '74 bhp', если числа нет, будет NaN
     if pd.api.types.is_numeric_dtype(series):
         return series.astype(float)
     extracted = series.astype(str).str.extract(r'(\d+\.?\d*)')[0]
@@ -20,7 +17,7 @@ def to_number(series: pd.Series) -> pd.Series:
 
 
 def clean_dataset(df: pd.DataFrame, medians: dict, deduplicate: bool = False) -> pd.DataFrame:
-    """Очистка исходного датасета для EDA: как в ноутбуке (задания 2–4)."""
+    # очистка датасета для EDA, как в ноутбуке (задания 2-4)
     df = df.copy()
     if deduplicate:
         feature_cols = [c for c in df.columns if c != TARGET]
@@ -35,24 +32,21 @@ def clean_dataset(df: pd.DataFrame, medians: dict, deduplicate: bool = False) ->
 
 
 def model_categories(artifact: dict) -> dict:
-    """Категории, которые видел OneHotEncoder при обучении: {признак: [значения]}."""
+    # какие категории видел OneHotEncoder при обучении: {признак: [значения]}
     encoder = artifact['pipeline'].named_steps['prep'].named_transformers_['cat']
     return {f: list(c) for f, c in zip(artifact['cat_features'], encoder.categories_)}
 
 
 def model_reference(artifact: dict) -> dict:
-    """Базовые (выброшенные при OHE) категории — самые частые в train."""
+    # базовые категории (их выкинули при OHE), это самые частые в train
     encoder = artifact['pipeline'].named_steps['prep'].named_transformers_['cat']
     return {f: cats[i] for f, cats, i in zip(artifact['cat_features'], encoder.categories_, encoder.drop_idx_)}
 
 
 def prepare_features(df: pd.DataFrame, artifact: dict):
-    """Готовит признаки для pipeline из model.pickle.
-
-    Возвращает (X, notes): X — DataFrame в нужном порядке столбцов,
-    notes — список предупреждений для пользователя (заполненные пропуски, неизвестные категории).
-    Бросает ValueError, если не хватает обязательных столбцов.
-    """
+    # готовит признаки для pipeline из model.pickle
+    # возвращает X (столбцы в нужном порядке) и notes (что пришлось поправить, это показываем пользователю)
+    # если не хватает нужных столбцов, кидает ValueError
     features = artifact['feature_order']
     missing = [c for c in features if c not in df.columns]
     if missing:
@@ -70,7 +64,7 @@ def prepare_features(df: pd.DataFrame, artifact: dict):
     medians = artifact['train_medians']
     n_missing = X[numeric_cols].isna().sum()
     for col, n in n_missing[n_missing > 0].items():
-        notes.append(f'`{col}`: {n} пропусков/нечисловых значений заполнено медианой train ({medians[col]:g})')
+        notes.append(f'`{col}`: {n} пропусков или не чисел заполнено медианой train ({medians[col]:g})')
     X[numeric_cols] = X[numeric_cols].fillna({c: medians[c] for c in numeric_cols})
     X['seats'] = X['seats'].round().astype(int)
 
@@ -81,16 +75,16 @@ def prepare_features(df: pd.DataFrame, artifact: dict):
             X[col] = X[col].astype('string').str.strip().astype(object)
         n_na = X[col].isna().sum()
         if n_na:
-            notes.append(f'`{col}`: {n_na} пропусков заполнено базовой категорией «{reference[col]}»')
+            notes.append(f'`{col}`: {n_na} пропусков заполнено базовой категорией "{reference[col]}"')
             X[col] = X[col].fillna(reference[col])
         unknown = sorted(set(X[col]) - set(categories[col]), key=str)
         if unknown:
-            notes.append(f'`{col}`: неизвестные модели значения {unknown} — модель считает их базовой категорией «{reference[col]}»')
+            notes.append(f'`{col}`: модель не знает значения {unknown}, они считаются базовой категорией "{reference[col]}"')
     return X, notes
 
 
 def business_metric(y_true, y_pred, threshold: float = 0.1) -> float:
-    """Доля прогнозов, отличающихся от реальной цены не более чем на threshold (относительно реальной цены)."""
+    # доля прогнозов, которые отличаются от реальной цены не больше чем на threshold (в долях от реальной цены)
     y_true = np.asarray(y_true, dtype=float)
     y_pred = np.asarray(y_pred, dtype=float)
     return float(np.mean(np.abs(y_pred - y_true) / y_true <= threshold))
