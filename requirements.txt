@@ -1,0 +1,7 @@
+# Зависимости Streamlit-приложения (app.py).
+# scikit-learn зафиксирован строго: model.pickle сохранён этой версией и может не загрузиться в другой.
+streamlit==1.50.0
+scikit-learn==1.6.1
+pandas==2.3.3
+numpy>=2.0.2,<2.3
+plotly==7.1.0
